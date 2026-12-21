@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1014" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Akkorde">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Klavierakkorde</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1014);--ink:light-dark(#14161a,#eef0f4);--mute:light-dark(#5b6270,#a4abb8);--line:light-dark(#e2e4ea,#2a2e38);--panel:light-dark(#f2f3f7,#181b22);--acc:light-dark(#2350ff,#5c7dff);--tone:#2350ff;--bass:#e8452c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:inherit;font-weight:700;letter-spacing:-.01em;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+header{padding-top:env(safe-area-inset-top)}footer{padding-bottom:env(safe-area-inset-bottom)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-block:18px}
+header h1{font-size:clamp(28px,5vw,40px)}
+.seg{display:inline-flex;background:var(--panel);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;min-height:40px;padding:0 14px;border-radius:9px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.15)}
+</style>
+<header><div class="wrap">
+  <h1>Klavierakkorde</h1>
+  <div class="seg" role="group" aria-label="Modus">
+    <button id="m-look" aria-pressed="true">Akkord suchen</button>
+    <button id="m-rev" aria-pressed="false">Tasten → Akkord</button>
+  </div>
+</div></header>
+
+<style>
+#look .pick{padding-block:20px;display:grid;gap:14px}
+.inrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#q{flex:1 1 260px;font-family:inherit;font-weight:600;font-size:20px;line-height:1.2;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+#q:focus{border-color:var(--acc);outline:0}
+#msg{font-size:14px;color:var(--mute);min-height:1.5em}
+#msg button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:4px 10px;margin:4px 4px 0 0}
+.lab{font-size:13px;color:var(--mute);font-weight:600;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:40px;min-width:44px;padding:0 12px;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.tabs{display:flex;flex-wrap:wrap;gap:0 4px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.tabs button{flex:none;border:0;background:none;padding:10px 12px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;min-height:44px}
+.tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--acc)}
+</style>
+<main id="look">
+<div class="wrap pick">
+  <div class="inrow">
+    <input id="q" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Akkordsymbol, z. B. Ebmaj7#11" aria-label="Akkordsymbol">
+    <div class="seg" role="group" aria-label="Notenbild">
+      <button id="s-grand" aria-pressed="true">Klaviersystem</button>
+      <button id="s-treb" aria-pressed="false">Violinschlüssel</button>
+    </div>
+  </div>
+  <div id="msg" aria-live="polite"></div>
+  <div><div class="lab">Grundton</div><div class="chips" id="roots"></div></div>
+  <div><div class="lab">Akkordtyp</div><div class="tabs" id="groups"></div><div class="chips" id="types"></div></div>
+</div>
+
+<style>
+.res{background:var(--panel);border-block:1px solid var(--line);padding-block:24px 32px}
+.head{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:end;margin-bottom:20px}
+.head h2{font-size:clamp(36px,7vw,52px)}
+.head .nm{font-size:17px;font-weight:600}
+.facts{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;color:var(--mute)}
+.facts b{color:var(--ink);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px;align-content:start;transition:box-shadow .4s}
+.card.hit{box-shadow:0 0 0 3px var(--acc)}
+.card h3{font-size:18px}
+.card .sub{font-size:14px;color:var(--mute)}
+.card .nt{font-weight:600;font-size:15px}
+.staff{background:#fff;border-radius:10px;display:flex;justify-content:center;padding:4px 0}
+.staff svg{width:100%;max-width:250px;height:auto}
+.kb svg{width:100%;height:auto;display:block}
+.key{font-size:13px;color:var(--mute);margin-top:14px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+</style>
+<section class="res"><div class="wrap">
+  <div class="head">
+    <h2 id="sym"></h2>
+    <div><div class="nm" id="name"></div><div class="facts" id="facts"></div></div>
+  </div>
+  <div class="cards" id="cards"></div>
+  <p class="key"><span class="dot" style="background:var(--tone)"></span>Akkordton &nbsp; <span class="dot" style="background:var(--bass)"></span>Basston. Umkehrungen sind in Terzschichtung vom Basston aus gestapelt; 11er- und 13er-Akkorde zeigen alle Töne laut Theorie.</p>
+</div></section>
+</main>
+
+<style>
+#rev{padding-block:24px 32px}
+#rev h2{font-size:clamp(26px,4vw,34px);margin-bottom:6px}
+#rev .intro{color:var(--mute);margin:0 0 14px}
+.rkb{background:var(--panel);border-radius:16px;padding:12px}.rkb svg{max-width:760px;margin:0 auto}
+.rkb rect[data-m]{cursor:pointer}
+.ract{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 18px}
+.ract button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+#rsel{font-weight:600}
+.rl h3{font-size:17px;margin:18px 0 8px}
+.rl ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px}
+.rl li button{width:100%;text-align:start;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;min-height:44px}
+.rl li b{font-size:19px;display:block}
+.rl li span{font-size:13px;color:var(--mute)}
+</style>
+<main id="rev" hidden><div class="wrap">
+  <h2>Tasten antippen, Akkord erkennen</h2>
+  <p class="intro">Die tiefste gewählte Taste gilt als Basston. Ab zwei Tönen erscheinen passende Akkorde; ein Tipp auf einen Treffer öffnet ihn mit allen Umkehrungen.</p>
+  <div class="rkb" id="rkb"></div>
+  <div class="ract"><button id="rclear">Zurücksetzen</button><span id="rsel"></span></div>
+  <div class="rl" id="rres"></div>
+</div></main>
+
+<style>
+footer{border-top:1px solid var(--line);padding-block:18px;font-size:14px;color:var(--mute)}
+</style>
+<footer><div class="wrap">Amerikanische Schreibweise: B ist das deutsche H, B♭ das deutsche B. ♭♭ und ♯♯ sind Doppel-Vorzeichen (z. B. B♭♭ klingt wie A).</div></footer>
+
+<script src="vexflow-bravura.js"></script>
+<script>
+{
+const LET='CDEFGAB',LS=[0,2,4,5,7,9,11];
+const IV={'1':[0,0],'2':[1,2],'b3':[2,3],'3':[2,4],'4':[3,5],'b5':[4,6],'5':[4,7],'#5':[4,8],'6':[5,9],'bb7':[6,9],'b7':[6,10],'7':[6,11],'b9':[1,13],'9':[1,14],'#9':[1,15],'11':[3,17],'#11':[3,18],'b13':[5,20],'13':[5,21]};
+const DEG={'1':'Grundton','2':'Sekunde','3':'Terz','4':'Quarte','5':'Quinte','6':'Sexte','7':'Septime','9':'None','11':'Undezime','13':'Tredezime'};
+const ACC={'-2':'♭♭','-1':'♭','0':'','1':'♯','2':'♯♯'},VFA={'-2':'bb','-1':'b','1':'#','2':'##'};
+const GR=['Dreiklänge','Sexte & add','Septakkorde','Nonen','Undezimen','Tredezimen','Alterierte'];
+// [Symbol, Name, Formel, Gruppe, weitere Schreibweisen]
+const T=[
+['','Durdreiklang','1 3 5',0,'maj M'],
+['m','Molldreiklang','1 b3 5',0,'min mi -'],
+['dim','Verminderter Dreiklang','1 b3 b5',0,'° mb5'],
+['aug','Übermäßiger Dreiklang','1 3 #5',0,'+'],
+['sus2','Sus2-Akkord','1 2 5',0,''],
+['sus4','Sus4-Akkord','1 4 5',0,'sus'],
+['5','Quintakkord (Power Chord)','1 5',0,''],
+['6','Dur-Sextakkord','1 3 5 6',1,'maj6 add6'],
+['m6','Moll-Sextakkord','1 b3 5 6',1,'-6 min6'],
+['6/9','Sext-Nonen-Akkord','1 3 5 6 9',1,'69 6add9'],
+['m6/9','Moll-Sext-Nonen-Akkord','1 b3 5 6 9',1,'m69 -69'],
+['add9','Dur mit hinzugefügter None','1 3 5 9',1,'add2'],
+['madd9','Moll mit hinzugefügter None','1 b3 5 9',1,'-add9 madd2'],
+['add11','Dur mit hinzugefügter Undezime','1 3 5 11',1,'add4'],
+['7','Dominantseptakkord','1 3 5 b7',2,'dom7'],
+['maj7','Großer Durseptakkord','1 3 5 7',2,'Δ7 Δ M7 ma7 j7'],
+['m7','Mollseptakkord','1 b3 5 b7',2,'-7 min7 mi7'],
+['m(maj7)','Moll mit großer Septime','1 b3 5 7',2,'mM7 -Δ7 mΔ7 minmaj7'],
+['m7b5','Halbverminderter Septakkord','1 b3 b5 b7',2,'ø ø7 -7b5'],
+['dim7','Verminderter Septakkord','1 b3 b5 bb7',2,'°7 o7'],
+['7sus4','Dominantsept mit Quarte','1 4 5 b7',2,'7sus'],
+['maj7#5','Übermäßiger Durseptakkord','1 3 #5 7',2,'Δ#5 +maj7 augmaj7'],
+['m7#5','Moll-Sept mit übermäßiger Quinte','1 b3 #5 b7',2,'-7#5 m7+5'],
+['9','Dominant-Nonenakkord','1 3 5 b7 9',3,'dom9'],
+['maj9','Großer Dur-Nonenakkord','1 3 5 7 9',3,'Δ9 M9 ma9'],
+['m9','Moll-Nonenakkord','1 b3 5 b7 9',3,'-9 min9'],
+['m(maj9)','Moll-Nonen mit großer Septime','1 b3 5 7 9',3,'mM9 -Δ9'],
+['m9b5','Halbvermindert mit None','1 b3 b5 b7 9',3,'ø9 -9b5'],
+['9sus4','Nonenakkord mit Quarte','1 4 5 b7 9',3,'9sus'],
+['maj9#5','Übermäßiger Dur-Nonenakkord','1 3 #5 7 9',3,'Δ9#5'],
+['11','Dominant-Undezimenakkord','1 3 5 b7 9 11',4,'dom11'],
+['m11','Moll-Undezimenakkord','1 b3 5 b7 9 11',4,'-11 min11'],
+['maj11','Großer Dur-Undezimenakkord','1 3 5 7 9 11',4,'Δ11'],
+['m11b5','Halbvermindert mit Undezime','1 b3 b5 b7 9 11',4,'ø11'],
+['m7add11','Mollsept mit Undezime (ohne None)','1 b3 5 b7 11',4,'m7(11) -7add11'],
+['7#11','Dominantsept mit übermäßiger Undezime','1 3 5 b7 #11',4,''],
+['9#11','Nonenakkord mit übermäßiger Undezime','1 3 5 b7 9 #11',4,''],
+['maj7#11','Lydischer Durseptakkord','1 3 5 7 #11',4,'Δ#11 Δ7#11'],
+['maj9#11','Lydischer Dur-Nonenakkord','1 3 5 7 9 #11',4,'Δ9#11'],
+['13','Dominant-Tredezimenakkord','1 3 5 b7 9 11 13',5,'dom13'],
+['maj13','Großer Dur-Tredezimenakkord','1 3 5 7 9 11 13',5,'Δ13 M13'],
+['m13','Moll-Tredezimenakkord','1 b3 5 b7 9 11 13',5,'-13 min13'],
+['m(maj13)','Moll-Tredezimen mit großer Septime','1 b3 5 7 9 11 13',5,'mM13 -Δ13'],
+['13sus4','Tredezimenakkord mit Quarte','1 4 5 b7 9 13',5,'13sus'],
+['13#11','Tredezime mit übermäßiger Undezime','1 3 5 b7 9 #11 13',5,''],
+['maj13#11','Lydischer Dur-Tredezimenakkord','1 3 5 7 9 #11 13',5,'Δ13#11'],
+['13b9','Tredezime mit kleiner None','1 3 5 b7 b9 11 13',5,''],
+['13#9','Tredezime mit übermäßiger None','1 3 5 b7 #9 11 13',5,''],
+['13b9#11','Tredezime mit ♭9 und ♯11','1 3 5 b7 b9 #11 13',5,''],
+['7b5','Dominantsept mit verminderter Quinte','1 3 b5 b7',6,'7-5'],
+['7#5','Übermäßiger Dominantseptakkord','1 3 #5 b7',6,'aug7 +7 7+5'],
+['7b9','Dominantsept mit kleiner None','1 3 5 b7 b9',6,'7-9'],
+['7#9','Dominantsept mit übermäßiger None','1 3 5 b7 #9',6,'7+9'],
+['9b5','Nonenakkord mit verminderter Quinte','1 3 b5 b7 9',6,''],
+['9#5','Übermäßiger Nonenakkord','1 3 #5 b7 9',6,'aug9 +9'],
+['7b9b5','Dominantsept ♭9 ♭5','1 3 b5 b7 b9',6,''],
+['7b9#5','Dominantsept ♭9 ♯5','1 3 #5 b7 b9',6,''],
+['7#9b5','Dominantsept ♯9 ♭5','1 3 b5 b7 #9',6,''],
+['7#9#5','Dominantsept ♯9 ♯5','1 3 #5 b7 #9',6,''],
+['7b9#9','Dominantsept ♭9 ♯9','1 3 5 b7 b9 #9',6,''],
+['7b9sus4','Phrygischer Sus-Akkord','1 4 5 b7 b9',6,'7sus4b9'],
+['7b9#11','Dominantsept ♭9 ♯11','1 3 5 b7 b9 #11',6,''],
+['7#9#11','Dominantsept ♯9 ♯11','1 3 5 b7 #9 #11',6,''],
+['7b13','Dominantsept mit kleiner Tredezime','1 3 5 b7 b13',6,''],
+['9b13','Nonenakkord mit kleiner Tredezime','1 3 5 b7 9 b13',6,''],
+['7b9b13','Dominantsept ♭9 ♭13','1 3 5 b7 b9 b13',6,''],
+['7#9b13','Dominantsept ♯9 ♭13','1 3 5 b7 #9 b13',6,''],
+['7alt','Alterierter Dominantseptakkord','1 3 b7 b9 #9 #11 b13',6,'alt 7alt.'],
+].map(([s,n,f,g,al],i)=>({i,s,n,g,al:al?al.split(' '):[],toks:f.split(' '),semi:f.split(' ').map(k=>IV[k][1]%12)}));
+
+const pretty=s=>s.replace(/#/g,'♯').replace(/b(?=\d)/g,'♭');
+const nm=(L,a)=>LET[L]+(ACC[a]??'');
+const mod=(x,n)=>((x%n)+n)%n;
+
+// --- Symbol normalisieren ---
+function norm(s){
+  s=s.replace(/♯/g,'#').replace(/♭/g,'b').replace(/[\s(),.]/g,'').replace(/[Δ∆△](?!\d)/g,'maj7').replace(/[Δ∆△]/g,'maj').replace(/–|—/g,'-');
+  s=s.replace(/^ø(9|11)?7?/,(m,n)=>'m'+(n||'7')+'b5').replace(/^(°|o)7/,'dim7').replace(/^(°|o)$/,'dim');
+  let minor=false,m;
+  if(m=s.match(/^(maj|Maj|MAJ|Ma|MA|ma|M|j)(?!in)/)){s='maj'+s.slice(m[0].length)}
+  else if(m=s.match(/^(min|Min|MIN|mi|m|-)/)){minor=true;s=s.slice(m[0].length);
+    if(m=s.match(/^(maj|Maj|MAJ|Ma|MA|ma|M|j)/))s='maj'+s.slice(m[0].length);}
+  if(/^maj(?!\d)/.test(s)){const r=s.slice(3);s=r||minor?'maj7'+r:''}
+  if(/^(aug|\+)$/.test(s))s='aug';
+  else if(m=s.match(/^(aug|\+)/)){const r=s.slice(m[0].length);s=r+'#5'}
+  s=s.replace(/\+(5|9|11|13)/g,'#$1').replace(/-(5|9|11|13)/g,'b$1');
+  s=s.replace(/^69$/,'6/9').replace(/^6add9$/,'6/9').replace(/add2/,'add9').replace(/add4/,'add11');
+  s=s.replace(/sus(?![24])/,'sus4').replace(/^7sus4b9$/,'7b9sus4');
+  if(/^alt$/.test(s))s='7alt';
+  s=(minor?'m':'')+s;
+  s=s.toLowerCase();
+  const alts=(s.match(/[#b](5|9|11|13)/g)||[]).sort((a,b)=>parseInt(a.slice(1))-parseInt(b.slice(1))||a.localeCompare(b));
+  return s.replace(/[#b](5|9|11|13)/g,'')+'|'+alts.join('');
+}
+const MAP=new Map();
+for(const t of T){for(const a of [t.s,...t.al]){const k=norm(a);if(!MAP.has(k))MAP.set(k,t)}}
+
+function parse(str){
+  str=str.trim();if(!str)return {err:''};
+  const m=str.match(/^([A-Ga-g])(##|bb|#|b|♯♯|♭♭|♯|♭|x)?(.*)$/);
+  if(!m)return {err:'Ein Akkordsymbol beginnt mit einem Grundton A–G.'};
+  const L=LET.indexOf(m[1].toUpperCase());
+  const acc=(m[2]||'').replace(/♯/g,'#').replace(/♭/g,'b');
+  const a=acc==='x'||acc==='##'?2:acc==='bb'?-2:acc==='#'?1:acc==='b'?-1:0;
+  let suf=m[3];
+  // "Cbm" vs "Cb" ambiguity is handled by regex order (b = flat after root)
+  const t=MAP.get(norm(suf));
+  if(t)return {L,a,t};
+  const ns=norm(suf).replace('|','');
+  const sug=T.filter(x=>norm(x.s).replace('|','').startsWith(ns)).slice(0,8);
+  return {err:'Unbekanntes Akkordsymbol.',L,a,sug};
+}
+
+// --- Buchstabieren und Stapeln ---
+function spell(L0,a0,t){
+  const rs=LS[L0]+a0;
+  return t.toks.map(k=>{
+    const [st,se]=IV[k];let L=(L0+st)%7;const pc=mod(rs+se,12);
+    let a=mod(pc-LS[L],12);if(a>6)a-=12;
+    if(Math.abs(a)>2){let best=null,bs=99;for(let l=0;l<7;l++){let b=mod(pc-LS[l],12);if(b>6)b-=12;const d=Math.min(mod(l-L,7),mod(L-l,7)),sc=Math.abs(b)*10+d;if(sc<bs){bs=sc;best=[l,b]}}[L,a]=best}
+    return {k,L,a,pc};
+  });
+}
+const above=(cur,pc)=>{let x=cur+mod(pc-cur,12);return x===cur?x+12:x};
+function voicings(tones){
+  const n=tones.length;let m=(n>=6?48:(tones[0].pc>=7?48:60))+tones[0].pc;const rp=[m];
+  for(let i=1;i<n;i++){m=above(m,tones[i].pc);rp.push(m)}
+  const lim=n>=5?60:67;
+  return tones.map((_,k)=>{
+    let cur=rp[k];const v=[{...tones[k],m:cur}];
+    for(let j=1;j<n;j++){const t=tones[(k+j)%n];cur=above(cur,t.pc);v.push({...t,m:cur})}
+    if(v[0].m>lim)v.forEach(x=>x.m-=12);
+    v.forEach(x=>{x.o=Math.floor((x.m-x.a-LS[x.L])/12)-1;x.d=x.o*7+x.L});
+    return v;
+  });
+}
+
+// --- Notenbild (VexFlow) ---
+function drawStaff(el,v,grand){
+  const VF=window.Vex&&Vex.Flow;
+  if(!VF){el.textContent='Notenbild konnte nicht geladen werden.';el.style.cssText='padding:20px;color:#555;font-size:14px';return}
+  el.innerHTML='';
+  const tre=grand?v.filter(n=>n.m>=60):v.slice(),bas=grand?v.filter(n=>n.m<60):[];
+  const mx=a=>Math.max(...a.map(n=>n.d)),mn=a=>Math.min(...a.map(n=>n.d));
+  const W=250,X=26;
+  const topT=26+(tre.length?Math.max(0,(mx(tre)-38)*5):0);
+  const exT=tre.length?Math.max(0,(30-mn(tre))*5):0;
+  let H,topB;
+  if(grand){
+    const exBu=bas.length?Math.max(0,(mx(bas)-26)*5):0;
+    topB=topT+40+Math.max(50,exT+exBu+24);
+    H=topB+40+(bas.length?Math.max(0,(18-mn(bas))*5):0)+28;
+  }else H=topT+40+exT+28;
+  const r=new VF.Renderer(el,VF.Renderer.Backends.SVG);r.resize(W,H);const c=r.getContext();
+  const sT=new VF.Stave(X,topT-40,W-X-8).addClef('treble');sT.setContext(c).draw();
+  let sB;
+  if(grand){
+    sB=new VF.Stave(X,topB-40,W-X-8).addClef('bass');sB.setContext(c).draw();
+    for(const ty of ['brace','singleLeft','singleRight'])new VF.StaveConnector(sT,sB).setType(ty).setContext(c).draw();
+  }
+  const mk=(arr,clef)=>{arr=arr.slice().sort((p,q)=>p.d-q.d);
+    const sn=new VF.StaveNote({clef,keys:arr.map(n=>LET[n.L].toLowerCase()+'/'+n.o),duration:'w'});
+    arr.forEach((n,i)=>{if(n.a)sn.addModifier(new VF.Accidental(VFA[n.a]),i)});return sn};
+  const nx=Math.max(sT.getNoteStartX(),sB?sB.getNoteStartX():0);
+  sT.setNoteStartX(nx);if(sB)sB.setNoteStartX(nx);
+  if(tre.length)VF.Formatter.FormatAndDraw(c,sT,[mk(tre,'treble')]);
+  if(bas.length)VF.Formatter.FormatAndDraw(c,sB,[mk(bas,'bass')]);
+  const svg=el.querySelector('svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.removeAttribute('width');svg.removeAttribute('height');
+}
+
+// --- Tastatur ---
+const BLK=[1,3,6,8,10];
+function keyboard(lo,hi,marks,clickable){
+  const WW=24,WH=112,BW=14,BH=70;let x=0;const wh=[],bl=[];
+  for(let m=lo;m<=hi;m++){if(BLK.includes(m%12))bl.push([m,x-BW/2]);else{wh.push([m,x]);x+=WW}}
+  const ck=m=>clickable?` data-m="${m}"`:'';
+  let s=`<svg viewBox="-1 -1 ${x+2} ${WH+2}" role="img" aria-label="Klaviertastatur">`;
+  for(const [m,px] of wh){const k=marks.get(m);
+    s+=`<rect${ck(m)} x="${px}" y="0" width="${WW}" height="${WH}" rx="3" fill="${k?(k.b?'#e8452c':'#2350ff'):'#fff'}" stroke="#1b1d22" stroke-width="1"/>`;
+    if(k)s+=`<text x="${px+WW/2}" y="${WH-9}" text-anchor="middle" font-size="${k.t.length>2?8:10}" font-weight="700" fill="#fff" pointer-events="none">${k.t}</text>`;
+    else if(m%12===0)s+=`<text x="${px+WW/2}" y="${WH-9}" text-anchor="middle" font-size="8" fill="#8a8f99" pointer-events="none">C${m/12-1}</text>`;
+  }
+  for(const [m,px] of bl){const k=marks.get(m);
+    s+=`<rect${ck(m)} x="${px}" y="0" width="${BW}" height="${BH}" rx="2" fill="${k?(k.b?'#e8452c':'#2350ff'):'#1b1d22'}" stroke="#1b1d22" stroke-width="1"/>`;
+    if(k)s+=`<text x="${px+BW/2}" y="${BH-8}" text-anchor="middle" font-size="${k.t.length>2?6:7.5}" font-weight="700" fill="#fff" pointer-events="none">${k.t}</text>`;
+  }
+  return s+'</svg>';
+}
+
+// --- Zustand ---
+const PCN=[[[0,0]],[[0,1],[1,-1]],[[1,0]],[[1,1],[2,-1]],[[2,0]],[[3,0]],[[3,1],[4,-1]],[[4,0]],[[4,1],[5,-1]],[[5,0]],[[5,1],[6,-1]],[[6,0]]];
+const ROOTS=[[0,0],[0,1],[1,-1],[1,0],[1,1],[2,-1],[2,0],[3,0],[3,1],[4,-1],[4,0],[4,1],[5,-1],[5,0],[5,1],[6,-1],[6,0]];
+let S={mode:'look',L:2,a:-1,t:T.find(t=>t.s==='maj7').i,grp:2,grand:true,sel:[],q:'Ebmaj7'};
+try{const g=localStorage.getItem('kla-staff');if(g)S.grand=g==='grand'}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ascii=(L,a,t)=>LET[L]+(a>0?'#'.repeat(a):'b'.repeat(-a))+t.s;
+const label=(t,i)=>i===0?'Grundstellung':i+'. Umkehrung';
+const degName=k=>{const n=k.replace(/[#b]/g,''),pf=['1','4','5','11'].includes(n);const p=k.startsWith('bb')?'verminderte ':k.startsWith('b')?(pf?'verminderte ':'kleine '):k.startsWith('#')?'übermäßige ':(pf?'':'große ');return p+DEG[n]};
+const keyName=pc=>{const c=PCN[pc];return nm(...c[c.length>1&&pc!==6?1:0])};
+
+function renderPick(){
+  $('roots').innerHTML=ROOTS.map(([L,a],i)=>`<button data-r="${i}" aria-pressed="${L===S.L&&a===S.a}">${nm(L,a)}</button>`).join('');
+  $('groups').innerHTML=GR.map((g,i)=>`<button data-g="${i}" aria-pressed="${i===S.grp}">${g}</button>`).join('');
+  $('types').innerHTML=T.filter(t=>t.g===S.grp).map(t=>`<button data-t="${t.i}" aria-pressed="${t.i===S.t}">${t.s?esc(pretty(t.s)):'Dur'}</button>`).join('');
+  $('s-grand').setAttribute('aria-pressed',S.grand);$('s-treb').setAttribute('aria-pressed',!S.grand);
+}
+function renderChord(focus){
+  const t=T[S.t],tones=spell(S.L,S.a,t),root=nm(S.L,S.a);
+  $('sym').textContent=root+pretty(t.s);
+  $('name').textContent=t.n;
+  $('facts').innerHTML=`<span>Formel <b>${esc(t.toks.map(pretty).join(' '))}</b></span><span>Töne <b>${esc(tones.map(x=>nm(x.L,x.a)).join(' '))}</b></span>`+(t.al.length?`<span>Auch: <b>${esc(t.al.map(a=>root+pretty(a)).join(', '))}</b></span>`:'');
+  const vs=voicings(tones);
+  $('cards').innerHTML=vs.map((v,i)=>{const b=v[0];
+    return `<article class="card" id="inv${i}"><div><h3>${label(t,i)}</h3><div class="sub">${i?`${esc(degName(b.k))} im Bass · ${esc(root+pretty(t.s))}/${esc(nm(b.L,b.a))}`:'Grundton im Bass'}</div></div>
+    <div class="nt">${esc(v.map(x=>nm(x.L,x.a)+x.o).join(' – '))}</div><div class="staff"></div><div class="kb"></div></article>`}).join('');
+  const cards=$('cards').children;
+  const all=vs.flat().map(x=>x.m),lo=Math.floor(Math.min(...all)/12)*12,hi=Math.max(Math.floor(Math.max(...all)/12)*12+11,lo+23);
+  vs.forEach((v,i)=>{
+    const marks=new Map(v.map((x,j)=>[x.m,{t:nm(x.L,x.a),b:j===0}]));
+    cards[i].querySelector('.kb').innerHTML=keyboard(lo,hi,marks,false);
+    try{drawStaff(cards[i].querySelector('.staff'),v,S.grand)}catch(e){cards[i].querySelector('.staff').textContent='Notenbild nicht darstellbar.'}
+  });
+  if(focus!=null){const c=$('inv'+focus);if(c){c.classList.add('hit');c.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>c.classList.remove('hit'),1800)}}
+}
+function setChord(L,a,ti,focus){S.L=L;S.a=a;S.t=ti;S.grp=T[ti].g;S.q=ascii(L,a,T[ti]);$('q').value=S.q;$('msg').textContent='';renderPick();renderChord(focus);snap()}
+
+// --- Rückwärtssuche ---
+function bestRoot(pc,t){const c=PCN[pc];if(c.length===1)return c[0];
+  const sc=([L,a])=>spell(L,a,t).reduce((s,x)=>s+Math.abs(x.a)+(Math.abs(x.a)>1?3:0),0);
+  const s0=sc(c[0]),s1=sc(c[1]);return s0<s1?c[0]:s1<s0?c[1]:(pc===6?c[0]:c[1])}
+function renderRev(){
+  const marks=new Map(S.sel.map((m,j)=>[m,{t:keyName(m%12),b:j===0}]));
+  $('rkb').innerHTML=keyboard(48,71,marks,true);
+  $('rsel').textContent=S.sel.length?'Gewählt: '+S.sel.map(m=>keyName(m%12)).join(' – '):'Noch keine Taste gewählt.';
+  const out=$('rres');
+  const pcs=[...new Set(S.sel.map(m=>m%12))];
+  if(pcs.length<2){out.innerHTML='';return}
+  const bass=S.sel[0]%12,res=[];
+  for(const t of T)for(let r=0;r<12;r++){
+    const cp=t.semi.map(s=>(r+s)%12);
+    if(!pcs.every(p=>cp.includes(p)))continue;
+    const miss=cp.length-pcs.length;if(miss>2)continue;
+    const [L,a]=bestRoot(r,t),tones=spell(L,a,t),bi=cp.indexOf(bass);
+    res.push({t,L,a,miss,bi,tones,missing:tones.filter(x=>!pcs.includes(x.pc))});
+  }
+  res.sort((p,q)=>p.miss-q.miss||p.t.toks.length-q.t.toks.length||(p.bi?1:0)-(q.bi?1:0)||p.t.i-q.t.i);
+  const li=x=>{const root=nm(x.L,x.a),b=x.tones[x.bi];
+    return `<li><button data-L="${x.L}" data-a="${x.a}" data-t="${x.t.i}" data-i="${x.bi}"><b>${esc(root+pretty(x.t.s))}${x.bi?'/'+esc(nm(b.L,b.a)):''}</b><span>${esc(x.t.n)} · ${esc(label(x.t,x.bi))}${x.missing.length?' · fehlt: '+esc(x.missing.map(m=>nm(m.L,m.a)+' ('+pretty(m.k)+')').join(', ')):''}</span></button></li>`};
+  const ex=res.filter(x=>!x.miss),inc=res.filter(x=>x.miss).slice(0,24);
+  out.innerHTML=(ex.length?`<h3>Genau diese Töne</h3><ul>${ex.map(li).join('')}</ul>`:'<h3>Kein Akkord besteht genau aus diesen Tönen.</h3>')+
+    (inc.length?`<h3>Akkorde, die diese Töne enthalten (1–2 Töne fehlen)</h3><ul>${inc.map(li).join('')}</ul>`:'');
+}
+
+function setMode(m){S.mode=m;$('look').hidden=m!=='look';$('rev').hidden=m!=='rev';
+  $('m-look').setAttribute('aria-pressed',m==='look');$('m-rev').setAttribute('aria-pressed',m==='rev');
+  if(m==='rev')renderRev();snap()}
+
+// --- Ereignisse ---
+$('m-look').onclick=()=>setMode('look');$('m-rev').onclick=()=>setMode('rev');
+$('roots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const [L,a]=ROOTS[+b.dataset.r];setChord(L,a,S.t)};
+$('groups').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.grp=+b.dataset.g;renderPick();snap()};
+$('types').onclick=e=>{const b=e.target.closest('button');if(!b)return;setChord(S.L,S.a,+b.dataset.t)};
+const setStaff=g=>{S.grand=g;try{localStorage.setItem('kla-staff',g?'grand':'treble')}catch(e){}renderPick();renderChord();snap()};
+$('s-grand').onclick=()=>setStaff(true);$('s-treb').onclick=()=>setStaff(false);
+$('q').addEventListener('input',()=>{
+  S.q=$('q').value;const p=parse(S.q);
+  if(p.t){S.L=p.L;S.a=p.a;S.t=p.t.i;S.grp=p.t.g;$('msg').textContent='';renderPick();renderChord();}
+  else{$('msg').innerHTML=esc(p.err||'')+(p.sug&&p.sug.length?' Meintest du: '+p.sug.map(t=>`<button data-t="${t.i}">${esc(nm(p.L,p.a)+pretty(t.s))}</button>`).join(''):'')}
+  snap();
+});
+$('msg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=parse($('q').value);setChord(p.L??S.L,p.a??S.a,+b.dataset.t)};
+$('rkb').onclick=e=>{const r=e.target.closest('rect[data-m]');if(!r)return;const m=+r.dataset.m;
+  S.sel=S.sel.includes(m)?S.sel.filter(x=>x!==m):[...S.sel,m].sort((a,b)=>a-b);renderRev();snap()};
+$('rclear').onclick=()=>{S.sel=[];renderRev();snap()};
+$('rres').onclick=e=>{const b=e.target.closest('button');if(!b)return;setMode('look');setChord(+b.dataset.L,+b.dataset.a,+b.dataset.t,+b.dataset.i)};
+
+function snap(){window.claude?.hot?.snapshot?.(()=>({...S}))}
+function start(d){
+  if(d&&typeof d.t==='number'&&T[d.t])Object.assign(S,d);
+  $('q').value=S.q;renderPick();
+  const p=parse(S.q);if(p.t){S.L=p.L;S.a=p.a;S.t=p.t.i}
+  renderChord();setMode(S.mode);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
